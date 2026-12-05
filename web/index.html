@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>C in C — Smart Compiler with Advanced Lexical &amp; Syntax Analysis</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=3" />
+</head>
+<body>
+  <header class="ide-header">
+    <div class="brand">
+      <span class="brand-badge">C</span>
+      <div>
+        <h1>C in C — Smart Compiler</h1>
+        <p class="subtitle">Advanced Lexical, Syntax, Semantic &amp; TAC Engine (100% C Backend)</p>
+      </div>
+    </div>
+
+    <div class="header-controls">
+      <select id="sample-select" aria-label="Load sample C program">
+        <option value="arithmetic">Sample: Arithmetic &amp; TAC</option>
+        <option value="loops">Sample: Loops &amp; Conditions</option>
+        <option value="functions">Sample: Functions &amp; Recursion</option>
+        <option value="errors">Sample: Intentional Errors</option>
+      </select>
+      <span id="backend-status" class="status-pill">Ready</span>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <button id="btn-run" class="btn btn-run" type="button">▶ Run Code</button>
+    <button id="btn-lex" class="btn btn-primary" type="button">Lexical Analysis</button>
+    <button id="btn-syntax" class="btn btn-primary" type="button">Syntax Analysis</button>
+    <button id="btn-semantic" class="btn btn-primary" type="button">Semantic Analysis</button>
+    <button id="btn-symtab" class="btn btn-primary" type="button">Generate Symbol Table</button>
+    <button id="btn-ir" class="btn btn-primary" type="button">Generate Intermediate Code</button>
+    <button id="btn-clear" class="btn btn-danger" type="button">Clear Editor</button>
+  </div>
+
+  <main class="dashboard">
+    <!-- 1. CODE EDITOR -->
+    <section class="panel editor-panel">
+      <div class="panel-header">
+        <h2>1. Code Editor</h2>
+        <div class="editor-meta mono">
+          <span id="cursor-pos">Ln 1, Col 1</span>
+          <span id="bracket-status" class="bracket-pill">Brackets: OK</span>
+        </div>
+      </div>
+
+      <div class="editor-wrap">
+        <div id="line-numbers" class="line-numbers mono" aria-hidden="true"></div>
+        <div class="code-stage">
+          <pre id="highlight-layer" class="highlight-layer mono" aria-hidden="true"><code id="highlight-code"></code></pre>
+          <textarea
+            id="code-editor"
+            class="code-input mono"
+            spellcheck="false"
+            autocomplete="off"
+            autocapitalize="off"
+            aria-label="C Source Code Editor"
+          ></textarea>
+        </div>
+      </div>
+
+      <div class="legend">
+        <span class="leg-kw">Keywords</span>
+        <span class="leg-str">Strings</span>
+        <span class="leg-chr">Chars</span>
+        <span class="leg-num">Numbers</span>
+        <span class="leg-cmt">Comments</span>
+        <span class="leg-op">Operators</span>
+        <span class="leg-id">Identifiers</span>
+        <span class="leg-pre">Preprocessor</span>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: OUTPUT + DIAGNOSTICS + STATUS -->
+    <section class="panel output-panel">
+      <div class="panel-header">
+        <h2>Program Output &amp; Phase Status</h2>
+        <div class="phase-badges">
+          <span id="badge-syntax" class="phase-badge">Syntax: —</span>
+          <span id="badge-semantic" class="phase-badge">Semantic: —</span>
+        </div>
+      </div>
+
+      <div class="stdin-bar">
+        <label for="stdin-input" class="mono">stdin (for scanf):</label>
+        <input id="stdin-input" class="mono" type="text" placeholder="e.g. 10 20" />
+      </div>
+
+      <pre id="program-output" class="console-out mono">Click "Run Code" to compile and execute the C program...</pre>
+
+      <div class="sub-header">
+        <h3>4. Error Detection Panel</h3>
+        <div class="diag-counts">
+          <span id="err-count" class="count-err">0 Errors</span>
+          <span id="warn-count" class="count-warn">0 Warnings</span>
+        </div>
+      </div>
+
+      <div id="error-panel" class="diag-list">
+        <div class="empty-state">No diagnostics yet. Run an analysis phase.</div>
+      </div>
+    </section>
+
+    <!-- 3. TOKEN SUMMARY -->
+    <section class="panel summary-panel">
+      <div class="panel-header">
+        <h2>3. Token Summary</h2>
+      </div>
+      <div id="token-summary" class="summary-grid"></div>
+    </section>
+
+    <!-- 2. TOKEN TABLE -->
+    <section class="panel token-panel">
+      <div class="panel-header">
+        <h2>2. Token Table</h2>
+        <span id="token-total-badge" class="mono muted">0 tokens</span>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Token</th>
+              <th>Token Type</th>
+              <th>Line</th>
+              <th>Col</th>
+            </tr>
+          </thead>
+          <tbody id="token-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. SYMBOL TABLE -->
+    <section class="panel symtab-panel">
+      <div class="panel-header">
+        <h2>5. Symbol Table</h2>
+        <span id="sym-total-badge" class="mono muted">0 symbols</span>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr class="sym-head">
+              <th>Name</th>
+              <th>Data Type</th>
+              <th>Scope</th>
+              <th>Line</th>
+              <th>Size</th>
+              <th>Initial Value</th>
+            </tr>
+          </thead>
+          <tbody id="symtab-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 6 & 7. SYNTAX & SEMANTIC DETAILS -->
+    <section class="panel analysis-panel">
+      <div class="panel-header">
+        <h2>6. Syntax &amp; 7. Semantic Analysis</h2>
+      </div>
+      <div id="analysis-details" class="analysis-body">
+        <div class="empty-state">Run Syntax or Semantic Analysis to inspect bracket matching and type checks.</div>
+      </div>
+    </section>
+
+    <!-- 8. INTERMEDIATE CODE (TAC) -->
+    <section class="panel ir-panel">
+      <div class="panel-header">
+        <h2>8. Intermediate Code (Three-Address Code)</h2>
+        <span id="tac-total-badge" class="mono muted">0 instructions</span>
+      </div>
+      <pre id="tac-output" class="tac-out mono">// TAC instructions will appear here...</pre>
+    </section>
+  </main>
+
+  <script src="app.js?v=3"></script>
+</body>
+</html>
